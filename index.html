@@ -1,4 +1,5 @@
 <!doctype html><html style=""><head><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>artifact-sync,artifact-local{display:contents}</style></head><body class="">
+<meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>artifact-sync,artifact-local{display:contents}</style>
 <meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style>
 <meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
 <title>Michrist Painting</title>
@@ -1325,10 +1326,10 @@
 </div>
 -->
 
-<button class="to-top on-dark" id="toTop" aria-label="Volver arriba">
+<button class="to-top" id="toTop" aria-label="Volver arriba">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
 </button>
-<a class="faq-shortcut on-dark" id="faqShortcut" href="#preguntas" aria-label="Ir a preguntas frecuentes" title="Preguntas frecuentes">?</a>
+<a class="faq-shortcut" id="faqShortcut" href="#preguntas" aria-label="Ir a preguntas frecuentes" title="Preguntas frecuentes">?</a>
 
 <div class="toast" id="toast"></div>
 
@@ -1530,10 +1531,45 @@
     }
   })();
 
+  // short, URL-safe encoding for the review link in the e-mail — plain
+  // encodeURIComponent(JSON) makes a long %-filled link that looks
+  // suspicious to spam filters, so this packs it as base64url instead.
+  function b64urlEncode(obj){
+    var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+    return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+
+  // reseñas aprobadas por correo viven en reviews.json, en el propio
+  // repositorio de GitHub Pages (lo escribe el Cloudflare Worker cuando el
+  // dueño aprueba) — se leen aquí con un fetch normal, así que aparecen
+  // igual tanto en la página real como en esta copia de Claude.
+  (function(){
+    var grid = document.getElementById('reviewsGrid');
+    var empty = document.querySelector('.reviews-empty');
+    if (!grid) return;
+    fetch('https://cristopherjose99-a11y.github.io/michrist-painting/reviews.json', { cache: 'no-store' })
+      .then(function(res){ return res.ok ? res.json() : []; })
+      .then(function(list){
+        if (!Array.isArray(list) || !list.length) return;
+        list.forEach(function(r){
+          var card = document.createElement('figure');
+          card.className = 'review-card';
+          var bq = document.createElement('blockquote');
+          bq.textContent = r.t || '';
+          var cap = document.createElement('figcaption');
+          cap.textContent = r.n || '';
+          card.appendChild(bq);
+          card.appendChild(cap);
+          grid.appendChild(card);
+        });
+        if (empty) empty.style.display = 'none';
+      })
+      .catch(function(){});
+  })();
+
   // "leave a review" stays on the page — it goes to the owner's inbox
-  // (not straight onto the site), and only the reviews the owner actually
-  // approves via "Añadir reseña" (owner-only, below) ever show up, so
-  // nothing gets published without a person approving it first.
+  // (not straight onto the site); la reseña queda pendiente hasta que el
+  // dueño la aprueba o la descarta desde el enlace del correo.
   (function(){
     var form = document.getElementById('reviewForm');
     if (!form) return;
@@ -1543,11 +1579,13 @@
       e.preventDefault();
       var rvName = document.getElementById('rv-name').value;
       var rvText = document.getElementById('rv-text').value;
+      var reviewLink = 'https://michrist-reviews.contacto-michrist.workers.dev/r?p=' + b64urlEncode({ n: rvName, t: rvText });
       var data = {
         access_key: '8ca659c8-3b1b-403a-8ede-42d9a34d575d',
         subject: 'Nueva reseña recibida — Michrist Painting',
         Nombre: rvName,
-        'Reseña': rvText
+        'Reseña': rvText,
+        'Revisar (aprobar o descartar)': reviewLink
       };
       var submitBtn = document.getElementById('rv-submit');
       submitBtn.disabled = true;
@@ -2247,6 +2285,7 @@
   })();
   */
 </script>
+
 
 
 
