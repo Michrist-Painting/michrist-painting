@@ -1541,13 +1541,11 @@
 
     form.addEventListener('submit', function(e){
       e.preventDefault();
-      var emailEl = document.getElementById('email-text');
-      var to = (emailEl && emailEl.textContent.trim()) || 'michristpainting@gmail.com';
       var data = {
+        access_key: '8ca659c8-3b1b-403a-8ede-42d9a34d575d',
+        subject: 'Nueva reseña recibida — Michrist Painting',
         Nombre: document.getElementById('rv-name').value,
-        'Reseña': document.getElementById('rv-text').value,
-        _subject: 'Nueva reseña recibida — Michrist Painting',
-        _captcha: 'false'
+        'Reseña': document.getElementById('rv-text').value
       };
       var submitBtn = document.getElementById('rv-submit');
       submitBtn.disabled = true;
@@ -1559,16 +1557,16 @@
       var ctrl = ('AbortController' in window) ? new AbortController() : null;
       var timer = setTimeout(function(){ if (ctrl) ctrl.abort(); }, 12000);
 
-      fetch('https://formsubmit.co/ajax/' + encodeURIComponent(to), {
+      fetch('https://api.web3forms.com/submit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
         body: JSON.stringify(data),
         signal: ctrl ? ctrl.signal : undefined
       }).then(function(res){
         clearTimeout(timer);
-        if (!res.ok) throw new Error('bad status');
         return res.json();
-      }).then(function(){
+      }).then(function(result){
+        if (!result.success) throw new Error('bad result');
         form.reset();
         status.textContent = '¡Gracias por tu opinión!';
         status.className = 'form-note ok';
