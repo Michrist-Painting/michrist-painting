@@ -1530,6 +1530,19 @@
     }
   })();
 
+  // short, URL-safe encoding for the approve/reject links in the review
+  // email — plain encodeURIComponent(JSON) made a long %-filled link that
+  // looked suspicious to spam filters, so this packs it as base64url.
+  function b64urlEncode(obj){
+    var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(obj))));
+    return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  }
+  function b64urlDecode(str){
+    str = str.replace(/-/g, '+').replace(/_/g, '/');
+    while (str.length % 4) str += '=';
+    return JSON.parse(decodeURIComponent(escape(atob(str))));
+  }
+
   // "leave a review" stays on the page — it goes to the owner's inbox
   // (not straight onto the site), and only the reviews the owner actually
   // types in via "Añadir reseña" (owner-only, below) ever show up, so
@@ -1543,14 +1556,14 @@
       e.preventDefault();
       var rvName = document.getElementById('rv-name').value;
       var rvText = document.getElementById('rv-text').value;
-      var payload = encodeURIComponent(JSON.stringify({ n: rvName, t: rvText }));
+      var payload = b64urlEncode({ n: rvName, t: rvText });
       var data = {
         access_key: '8ca659c8-3b1b-403a-8ede-42d9a34d575d',
         subject: 'Nueva reseña recibida — Michrist Painting',
         Nombre: rvName,
         'Reseña': rvText,
-        'Publicarla (clic, y luego Actualizar)': 'https://claude.ai/artifact/7WUysCiNi8Jx5CtSbbDe9a?approve_review=' + payload,
-        'Descartarla': 'https://claude.ai/artifact/7WUysCiNi8Jx5CtSbbDe9a?reject_review=1'
+        'Aceptar y publicar': 'https://claude.ai/artifact/7WUysCiNi8Jx5CtSbbDe9a?r=a-' + payload,
+        'Rechazar': 'https://claude.ai/artifact/7WUysCiNi8Jx5CtSbbDe9a?r=x'
       };
       var submitBtn = document.getElementById('rv-submit');
       submitBtn.disabled = true;
@@ -2081,22 +2094,22 @@
       });
     }
 
-    // enlaces de "aprobar"/"descartar" en el correo de aviso — permite
-    // publicar la reseña con las mismas palabras, sin volver a escribirla.
-    // Deja la tarjeta rellenada y en modo edición, pero exige el clic en
-    // "Actualizar" de siempre: así un correo falso no puede publicar solo.
+    // enlaces de "aceptar"/"rechazar" en el correo de aviso — publican la
+    // reseña con las mismas palabras, sin que Cristopher escriba nada ni
+    // dé ningún clic más. Solo funciona si abre el enlace ya conectado en
+    // claude.ai como propietario de la página (si no, avisa y no hace nada).
     function checkPendingReviewAction(){
       var params = new URLSearchParams(location.search);
-      var approve = params.get('approve_review');
-      var reject = params.get('reject_review');
-      if (!approve && !reject) return;
+      var r = params.get('r');
+      if (!r) return;
       history.replaceState(null, '', location.pathname + location.hash);
-      if (reject) {
+      if (r === 'x') {
         showToast('Entendido, no se publica.');
         return;
       }
+      if (r.indexOf('a-') !== 0 || !artifact) return;
       try {
-        var payload = JSON.parse(decodeURIComponent(approve));
+        var payload = b64urlDecode(r.slice(2));
         var textId = uid('review-text'), nameId = uid('review-name');
         var card = document.createElement('figure');
         card.className = 'review-card deletable';
@@ -2121,11 +2134,18 @@
         var grid = document.getElementById('reviewsGrid');
         grid.appendChild(card);
         deletables.push(card);
-        setEditMode(true);
         injectDeleteButtons();
-        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        showToast('Reseña lista abajo — revísala y dale a "Actualizar" para publicarla.');
-      } catch (e) {}
+        var html = buildPublishHtml();
+        artifact.publish(html).then(function(){
+          showToast('¡Reseña publicada!');
+        }).catch(function(){
+          setEditMode(true);
+          card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          showToast('No se pudo publicar sola. Revisa la reseña abajo y dale a "Actualizar".');
+        });
+      } catch (e) {
+        showToast('Ese enlace no es válido.');
+      }
     }
 
     editSave.addEventListener('click', function(){
@@ -2150,13 +2170,20 @@
     });
 
     (async function init(){
+      var pendingReview = new URLSearchParams(location.search).get('r');
       var user = null;
       try { user = await window.claude.use('user'); } catch(e){}
       var canEdit = false;
       if (user) {
         try { canEdit = (await user.canEdit()) || (await user.isOwner()); } catch(e){ canEdit = false; }
       }
-      if (!canEdit) return;
+      if (!canEdit) {
+        if (pendingReview) {
+          history.replaceState(null, '', location.pathname + location.hash);
+          showToast('Abre este enlace ya conectado en claude.ai como propietario de la página.');
+        }
+        return;
+      }
       try { artifact = await window.claude.use('artifact'); } catch(e){}
       try { assets = await window.claude.use('assets'); } catch(e){}
       if (!artifact) return;
