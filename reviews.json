@@ -1,1 +1,6 @@
-[]
+[
+  {
+    "n": "Prueba Worker",
+    "t": "Probando que el servicio funciona de verdad."
+  }
+]
