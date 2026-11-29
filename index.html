@@ -306,6 +306,16 @@
   .review-card:hover{transform:translateY(-4px);box-shadow:0 14px 28px rgba(15,40,80,.10);border-color:var(--blue-bright);}
   .review-stars{display:flex;gap:3px;color:var(--amber);margin-bottom:14px;}
   .review-stars svg{flex:none;}
+  .review-stars .star-empty{color:var(--line);}
+  .star-input{display:flex;gap:4px;}
+  .star-input-btn{
+    background:none;border:none;padding:2px;margin:0;cursor:pointer;
+    color:var(--line);
+    display:inline-flex;
+    transition:color .15s ease, transform .15s ease;
+  }
+  .star-input-btn:hover{transform:scale(1.1);}
+  .star-input-btn.filled{color:var(--amber);}
   .review-card blockquote{margin:0 0 20px;font-size:.98rem;color:var(--ink);line-height:1.6;}
   .review-card blockquote::before{content:"\201C";}
   .review-card blockquote::after{content:"\201D";}
@@ -916,6 +926,17 @@
         <p id="resenas-empty-text" data-editable="text">Todavía no tenemos reseñas publicadas. Si confías en nosotros para tu proyecto, sé de los primeros en contarnos cómo te fue.</p>
       </div>
       <form class="review-form" id="reviewForm">
+        <div class="form-row">
+          <label id="rv-stars-label" data-editable="text">Tu puntuación</label>
+          <div class="star-input" id="rvStarsInput" role="radiogroup" aria-label="Puntuación de 1 a 5 estrellas">
+            <button type="button" class="star-input-btn" data-value="1" aria-label="1 estrella"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg></button>
+            <button type="button" class="star-input-btn" data-value="2" aria-label="2 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg></button>
+            <button type="button" class="star-input-btn" data-value="3" aria-label="3 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg></button>
+            <button type="button" class="star-input-btn" data-value="4" aria-label="4 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg></button>
+            <button type="button" class="star-input-btn" data-value="5" aria-label="5 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg></button>
+          </div>
+          <p class="form-note" id="rv-stars-status" role="status" style="margin-top:4px;"></p>
+        </div>
         <div class="form-row">
           <label for="rv-name" id="rv-name-label" data-editable="text">Tu nombre</label>
           <input type="text" id="rv-name" name="Nombre" autocomplete="name" required="">
@@ -1564,14 +1585,19 @@
   // mano desde "Añadir reseña".
   var STAR_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg>';
 
-  function makeReviewCard(name, text, opts){
+  function makeReviewCard(name, text, rating, opts){
     opts = opts || {};
+    rating = Math.max(1, Math.min(5, parseInt(rating, 10) || 5));
     var card = document.createElement('figure');
     card.className = 'review-card';
     var stars = document.createElement('div');
     stars.className = 'review-stars';
     stars.setAttribute('aria-hidden', 'true');
-    stars.innerHTML = STAR_SVG + STAR_SVG + STAR_SVG + STAR_SVG + STAR_SVG;
+    var starsHtml = '';
+    for (var si = 1; si <= 5; si++) {
+      starsHtml += '<span class="' + (si <= rating ? 'star-filled' : 'star-empty') + '">' + STAR_SVG + '</span>';
+    }
+    stars.innerHTML = starsHtml;
     card.appendChild(stars);
     var bq = document.createElement('blockquote');
     if (opts.textId) { bq.id = opts.textId; bq.setAttribute('data-editable', 'text'); bq.setAttribute('contenteditable', 'true'); }
@@ -1608,7 +1634,7 @@
       .then(function(list){
         if (!Array.isArray(list) || !list.length) return;
         list.forEach(function(r){
-          var built = makeReviewCard(r.n, r.t);
+          var built = makeReviewCard(r.n, r.t, r.s);
           built.card.classList.add('review-live');
           grid.appendChild(built.card);
         });
@@ -1624,15 +1650,37 @@
     var form = document.getElementById('reviewForm');
     if (!form) return;
     var status = document.getElementById('rv-status');
+    var starsStatus = document.getElementById('rv-stars-status');
+    var starsWrap = document.getElementById('rvStarsInput');
+    var starBtns = starsWrap ? Array.prototype.slice.call(starsWrap.querySelectorAll('.star-input-btn')) : [];
+    var selectedStars = 0;
+
+    function paintStars(n){
+      starBtns.forEach(function(btn){
+        btn.classList.toggle('filled', Number(btn.getAttribute('data-value')) <= n);
+      });
+    }
+    starBtns.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        selectedStars = Number(btn.getAttribute('data-value'));
+        paintStars(selectedStars);
+        if (starsStatus) { starsStatus.textContent = ''; starsStatus.className = 'form-note'; }
+      });
+    });
 
     form.addEventListener('submit', function(e){
       e.preventDefault();
+      if (!selectedStars) {
+        if (starsStatus) { starsStatus.textContent = 'Elige de 1 a 5 estrellas antes de enviar.'; starsStatus.className = 'form-note err'; }
+        return;
+      }
       var rvName = document.getElementById('rv-name').value;
       var rvText = document.getElementById('rv-text').value;
-      var reviewLink = 'https://michrist-reviews.contacto-michrist.workers.dev/r?p=' + b64urlEncode({ n: rvName, t: rvText });
+      var reviewLink = 'https://michrist-reviews.contacto-michrist.workers.dev/r?p=' + b64urlEncode({ n: rvName, t: rvText, s: selectedStars });
       var data = {
         access_key: '8ca659c8-3b1b-403a-8ede-42d9a34d575d',
         subject: 'Nueva reseña recibida — Michrist Painting',
+        Puntuación: selectedStars + ' de 5 estrellas',
         Nombre: rvName,
         'Reseña': rvText,
         'Revisar (aprobar o descartar)': reviewLink
@@ -1658,6 +1706,8 @@
       }).then(function(result){
         if (!result.success) throw new Error('bad result');
         form.reset();
+        selectedStars = 0;
+        paintStars(0);
         status.textContent = '¡Gracias por tu opinión!';
         status.className = 'form-note ok';
       }).catch(function(){
@@ -2153,7 +2203,7 @@
         pastedName = pastedName.trim() || 'Nombre del cliente';
         pastedText = pastedText.trim() || 'Escribe aquí la reseña del cliente.';
         var textId = uid('review-text'), nameId = uid('review-name');
-        var built = makeReviewCard(pastedName, pastedText, { textId: textId, nameId: nameId });
+        var built = makeReviewCard(pastedName, pastedText, 5, { textId: textId, nameId: nameId });
         var card = built.card;
         card.classList.add('deletable');
         guardTextField(built.blockquote);
