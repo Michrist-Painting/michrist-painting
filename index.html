@@ -1559,28 +1559,10 @@
     return b64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
 
-  // Zona de reseñas: tarjeta compartida (estrellas + iniciales + texto) y
-  // el borrado en vivo que solo ve el dueño. REVIEWS_ADMIN_TOKEN no es una
-  // contraseña real — cualquiera que mire el código fuente lo ve —, solo
-  // evita que un visitante cualquiera borre una reseña sin querer.
-  var REVIEWS_WORKER_BASE = 'https://michrist-reviews.contacto-michrist.workers.dev';
-  var REVIEWS_ADMIN_TOKEN = '1ac7b02ee87833ae46582f33ce73c16c';
-  var REVIEWS_OWNER_MODE = false;
+  // Zona de reseñas: tarjeta compartida (estrellas + iniciales + texto)
+  // que usan tanto las reseñas aprobadas (en vivo) como las añadidas a
+  // mano desde "Añadir reseña".
   var STAR_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg>';
-
-  function showToastSafe(msg){
-    var el = document.getElementById('toast');
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.add('show');
-    setTimeout(function(){ el.classList.remove('show'); }, 2800);
-  }
-
-  function maybeShowReviewsEmpty(){
-    var grid = document.getElementById('reviewsGrid');
-    var empty = document.querySelector('.reviews-empty');
-    if (grid && empty && !grid.children.length) empty.style.display = '';
-  }
 
   function makeReviewCard(name, text, opts){
     opts = opts || {};
@@ -1610,45 +1592,13 @@
     return { card: card, blockquote: bq, figcaption: cap };
   }
 
-  // botón de borrado para las reseñas que vienen de reviews.json: solo
-  // aparece para el dueño (en modo edición), y borra de verdad en el
-  // origen — a diferencia de la "X" de la papelera, que solo esconde.
-  function renderLiveDeleteButtons(){
-    if (!REVIEWS_OWNER_MODE) return;
-    document.querySelectorAll('#reviewsGrid .review-live').forEach(function(card){
-      if (card._liveDeleteBtn) return;
-      var btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'delete-btn';
-      btn.setAttribute('aria-label', 'Quitar esta reseña de la página');
-      btn.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M18 6 6 18M6 6l12 12"/></svg>';
-      btn.addEventListener('click', function(e){
-        e.stopPropagation();
-        if (!window.confirm('¿Quitar esta reseña de la página? No se puede deshacer.')) return;
-        btn.disabled = true;
-        fetch(REVIEWS_WORKER_BASE + '/admin/delete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ n: card.dataset.n || '', t: card.dataset.t || '', token: REVIEWS_ADMIN_TOKEN })
-        }).then(function(res){ return res.json(); }).then(function(result){
-          if (!result || !result.ok) throw new Error('fail');
-          card.remove();
-          maybeShowReviewsEmpty();
-          showToastSafe('Reseña quitada.');
-        }).catch(function(){
-          btn.disabled = false;
-          showToastSafe('No se pudo quitar. Inténtalo de nuevo.');
-        });
-      });
-      card.appendChild(btn);
-      card._liveDeleteBtn = btn;
-    });
-  }
-
   // reseñas aprobadas por correo viven en reviews.json, en el propio
   // repositorio de GitHub Pages (lo escribe el Cloudflare Worker cuando el
-  // dueño aprueba) — se leen aquí con un fetch normal, así que aparecen
-  // igual tanto en la página real como en esta copia de Claude.
+  // dueño aprueba) — se leen aquí con un fetch normal. Solo se ven en la
+  // página real: la copia de Claude no puede pedir datos a un sitio
+  // externo, así que ahí esta zona siempre se ve vacía (no es un error).
+  // Para borrar una reseña que se aprobó por error, hay una página aparte
+  // en el propio Worker (el enlace se lo pasé a Cristopher por privado).
   (function(){
     var grid = document.getElementById('reviewsGrid');
     var empty = document.querySelector('.reviews-empty');
@@ -1660,12 +1610,9 @@
         list.forEach(function(r){
           var built = makeReviewCard(r.n, r.t);
           built.card.classList.add('review-live');
-          built.card.dataset.n = r.n || '';
-          built.card.dataset.t = r.t || '';
           grid.appendChild(built.card);
         });
         if (empty) empty.style.display = 'none';
-        renderLiveDeleteButtons();
       })
       .catch(function(){});
   })();
@@ -2252,8 +2199,6 @@
         try { canEdit = (await user.canEdit()) || (await user.isOwner()); } catch(e){ canEdit = false; }
       }
       if (!canEdit) return;
-      REVIEWS_OWNER_MODE = true;
-      renderLiveDeleteButtons();
       try { artifact = await window.claude.use('artifact'); } catch(e){}
       try { assets = await window.claude.use('assets'); } catch(e){}
       if (!artifact) return;
