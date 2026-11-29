@@ -2,5 +2,9 @@
   {
     "n": "Pepe",
     "t": "Prefecto"
+  },
+  {
+    "n": "Prueba Ciclo Borrado",
+    "t": "Entrada temporal para probar el endpoint de borrado."
   }
 ]
