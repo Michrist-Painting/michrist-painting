@@ -2,5 +2,10 @@
   {
     "n": "Pepe",
     "t": "Prefecto"
+  },
+  {
+    "n": "Prueba Estrellas",
+    "t": "Entrada temporal para probar la puntuacion.",
+    "s": 3
   }
 ]
