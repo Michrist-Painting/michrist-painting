@@ -2,5 +2,9 @@
   {
     "n": "Pepe",
     "t": "Prefecto"
+  },
+  {
+    "n": "Test Admin Delete",
+    "t": "Reseña de prueba para el borrador admin."
   }
 ]
