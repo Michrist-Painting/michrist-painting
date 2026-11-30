@@ -1,4 +1,5 @@
-<!doctype html><html style="" lang="es"><head><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style></head><body class="">
+<!doctype html><html style="" lang="es"><head><meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>artifact-sync,artifact-local{display:contents}</style></head><body class="">
+<meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style>
 <meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>artifact-sync,artifact-local{display:contents}</style>
 <meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>artifact-sync,artifact-local{display:contents}</style>
 <meta charset="utf8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style>artifact-sync,artifact-local{display:contents}</style><style>artifact-sync,artifact-local{display:contents}</style>
@@ -313,6 +314,12 @@
   .review-stars{display:flex;gap:3px;color:var(--amber);margin-bottom:14px;}
   .review-stars svg{flex:none;}
   .review-stars .star-empty{color:var(--line);}
+  .reviews-summary{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap;}
+  .reviews-summary-score{font-family:var(--font-display);font-weight:700;font-size:1.3rem;color:var(--navy);}
+  .reviews-summary-stars{display:flex;gap:2px;color:var(--amber);}
+  .reviews-summary-stars svg{flex:none;width:16px;height:16px;}
+  .reviews-summary-stars .star-empty{color:var(--line);}
+  .reviews-summary-count{color:var(--ink-soft);font-size:0.95rem;}
   .star-input{display:flex;gap:4px;}
   .star-input-btn{
     background:none;border:none;padding:2px;margin:0;cursor:pointer;
@@ -914,6 +921,11 @@
       <div class="section-head reveal" style="">
         <p class="eyebrow" id="resenas-eyebrow" data-editable="text">Reseñas</p>
         <h2 id="resenas-h2" data-editable="text">Lo que opinan nuestros clientes</h2>
+        <div class="reviews-summary" id="reviewsSummary" style="display:none;">
+          <span class="reviews-summary-score" id="reviewsSummaryScore">5</span>
+          <span class="reviews-summary-stars" id="reviewsSummaryStars" aria-hidden="true"></span>
+          <span class="reviews-summary-count" id="reviewsSummaryCount">0 reseñas</span>
+        </div>
       </div>
       <div class="reviews-grid" id="reviewsGrid"></div>
       <div class="reviews-empty reveal deletable" style="">
@@ -923,11 +935,11 @@
         <div class="form-row">
           <label id="rv-stars-label" data-editable="text">Tu puntuación</label>
           <div class="star-input" id="rvStarsInput" role="radiogroup" aria-label="Puntuación de 1 a 5 estrellas">
-            <button type="button" class="star-input-btn" data-value="1" aria-label="1 estrella"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg></button>
-            <button type="button" class="star-input-btn" data-value="2" aria-label="2 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg></button>
-            <button type="button" class="star-input-btn" data-value="3" aria-label="3 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg></button>
-            <button type="button" class="star-input-btn" data-value="4" aria-label="4 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg></button>
-            <button type="button" class="star-input-btn" data-value="5" aria-label="5 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg></button>
+            <button type="button" class="star-input-btn" data-value="1" aria-label="1 estrella"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"></path></svg></button>
+            <button type="button" class="star-input-btn" data-value="2" aria-label="2 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"></path></svg></button>
+            <button type="button" class="star-input-btn" data-value="3" aria-label="3 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"></path></svg></button>
+            <button type="button" class="star-input-btn" data-value="4" aria-label="4 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"></path></svg></button>
+            <button type="button" class="star-input-btn" data-value="5" aria-label="5 estrellas"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"></path></svg></button>
           </div>
           <p class="form-note" id="rv-stars-status" role="status" style="margin-top:4px;"></p>
         </div>
@@ -1183,7 +1195,7 @@
     <div>
       <h4 id="footer-h4-contacto" data-editable="text">Contacto</h4>
       <ul class="footer-links">
-        <li class="muted" id="footer-zona-text" data-editable="text">Barcelona y alrededores</li>
+        <li class="muted" id="footer-zona-text" data-editable="text">Terrasa, Barcelona y alrededores</li>
         <li><a href="tel:+34722325899" id="footer-phone-text" data-editable="text" data-sync="phone" data-sync-href="phone">(+34) 722325899</a></li>
         <li><a href="mailto:contacto.michrist@gmail.com" id="footer-email-text" data-editable="text" data-sync="email" data-sync-href="email">contacto.michrist@gmail.com</a></li>
       </ul>
@@ -1361,10 +1373,10 @@
 </div>
 -->
 
-<button class="to-top" id="toTop" aria-label="Volver arriba">
+<button class="to-top on-dark" id="toTop" aria-label="Volver arriba">
   <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M12 19V5M5 12l7-7 7 7"></path></svg>
 </button>
-<a class="faq-shortcut" id="faqShortcut" href="#preguntas" aria-label="Ir a preguntas frecuentes" title="Preguntas frecuentes">?</a>
+<a class="faq-shortcut on-dark" id="faqShortcut" href="#preguntas" aria-label="Ir a preguntas frecuentes" title="Preguntas frecuentes">?</a>
 
 <div class="toast" id="toast"></div>
 
@@ -1584,6 +1596,7 @@
     rating = Math.max(1, Math.min(5, parseInt(rating, 10) || 5));
     var card = document.createElement('figure');
     card.className = 'review-card';
+    card.dataset.rating = rating;
     var stars = document.createElement('div');
     stars.className = 'review-stars';
     stars.setAttribute('aria-hidden', 'true');
@@ -1612,6 +1625,35 @@
     return { card: card, blockquote: bq, figcaption: cap };
   }
 
+  // recalcula el "5 ★★★★★ 236 reseñas" de arriba a partir de las tarjetas
+  // que haya en ese momento en el grid (fijas + las que lleguen por fetch).
+  function updateReviewsSummary(){
+    var grid = document.getElementById('reviewsGrid');
+    var summary = document.getElementById('reviewsSummary');
+    if (!grid || !summary) return;
+    var cards = grid.querySelectorAll('.review-card:not(.deleted-hidden)');
+    var total = cards.length;
+    if (!total) { summary.style.display = 'none'; return; }
+    var sum = 0;
+    cards.forEach(function(c){ sum += Math.max(1, Math.min(5, parseInt(c.dataset.rating, 10) || 5)); });
+    var avg = sum / total;
+    var filled = Math.round(avg);
+    var scoreEl = document.getElementById('reviewsSummaryScore');
+    var starsEl = document.getElementById('reviewsSummaryStars');
+    var countEl = document.getElementById('reviewsSummaryCount');
+    if (scoreEl) scoreEl.textContent = (Math.round(avg * 10) / 10).toFixed(1).replace(/\.0$/, '');
+    if (starsEl) {
+      var html = '';
+      for (var si = 1; si <= 5; si++) {
+        html += '<span class="' + (si <= filled ? 'star-filled' : 'star-empty') + '">' + STAR_SVG + '</span>';
+      }
+      starsEl.innerHTML = html;
+    }
+    if (countEl) countEl.textContent = total === 1 ? '1 reseña' : total + ' reseñas';
+    summary.style.display = '';
+  }
+  updateReviewsSummary();
+
   // reseñas aprobadas por correo viven en reviews.json, en el propio
   // repositorio de GitHub Pages (lo escribe el Cloudflare Worker cuando el
   // dueño aprueba) — se leen aquí con un fetch normal. Solo se ven en la
@@ -1633,6 +1675,7 @@
           grid.appendChild(built.card);
         });
         if (empty) empty.style.display = 'none';
+        updateReviewsSummary();
       })
       .catch(function(){});
   })();
@@ -1852,6 +1895,7 @@
         btn.addEventListener('click', function(){
           el.classList.remove('deleted-hidden');
           refreshTrashList();
+          updateReviewsSummary();
         });
         row.appendChild(span);
         row.appendChild(btn);
@@ -1871,6 +1915,7 @@
           e.stopPropagation();
           el.classList.add('deleted-hidden');
           refreshTrashList();
+          updateReviewsSummary();
         });
         el.appendChild(btn);
         el._deleteBtn = btn;
@@ -2222,6 +2267,7 @@
         reviewsGrid.appendChild(card);
         deletables.push(card);
         injectDeleteButtons();
+        updateReviewsSummary();
         card.scrollIntoView({ behavior: 'smooth', block: 'center' });
         showToast('Reseña añadida con ese texto. Revísala, borra el aviso de "aún no tenemos reseñas" si hace falta, y dale a "Actualizar".');
       });
@@ -2390,6 +2436,7 @@
   })();
   */
 </script>
+
 
 
 
