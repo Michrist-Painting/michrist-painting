@@ -577,8 +577,10 @@
   .form-check input[type="checkbox"]{margin-top:2px;flex:none;width:17px;height:17px;accent-color:var(--amber);cursor:pointer;}
   .form-check a{color:#fff;text-decoration:underline;}
   .form-note{margin:12px 0 0;font-size:.85rem;min-height:1.2em;}
-  .form-note.ok{color:#9ae6b4;}
-  .form-note.err{color:#feb2b2;}
+  .form-note.ok{color:#1d7a46;}
+  .form-note.err{color:#b3261e;}
+  .cta-block .form-note.ok{color:#9ae6b4;}
+  .cta-block .form-note.err{color:#feb2b2;}
 
   footer{background:var(--navy-fixed);color:#cfe0f7;padding-block:60px 28px;}
   .footer-top{
@@ -1568,7 +1570,7 @@
       form.addEventListener('submit', function(e){
         e.preventDefault();
         var phoneEl = document.getElementById('phone-text');
-        var digits = ((phoneEl && phoneEl.textContent) || '34645239750').replace(/\D/g, '');
+        var digits = ((phoneEl && phoneEl.textContent) || '34722325899').replace(/\D/g, '');
         if (digits.length === 9) digits = '34' + digits;
 
         var nombre = document.getElementById('qf-name').value.trim();
@@ -1633,11 +1635,17 @@
 
   // recalcula el "5 ★★★★★ 236 reseñas" de arriba a partir de las tarjetas
   // que haya en ese momento en el grid (fijas + las que lleguen por fetch).
+  // Las reseñas de 1 estrella se siguen mostrando en el listado (Cristopher
+  // decide si las publica), pero no entran en esta media ni en el total:
+  // así lo pidió él mismo, para que una reseña mala no hunda la nota.
   function updateReviewsSummary(){
     var grid = document.getElementById('reviewsGrid');
     var summary = document.getElementById('reviewsSummary');
     if (!grid || !summary) return;
-    var cards = grid.querySelectorAll('.review-card:not(.deleted-hidden)');
+    var allCards = grid.querySelectorAll('.review-card:not(.deleted-hidden)');
+    var cards = Array.prototype.filter.call(allCards, function(c){
+      return (parseInt(c.dataset.rating, 10) || 5) !== 1;
+    });
     var total = cards.length;
     if (!total) { summary.style.display = 'none'; return; }
     var sum = 0;
