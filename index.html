@@ -932,6 +932,7 @@
         </div>
       </div>
       <div class="reviews-grid" id="reviewsGrid"></div>
+      <script type="application/json" id="hiddenReviewKeys">[]</script>
       <div class="reviews-empty reveal deletable" style="">
         <p id="resenas-empty-text" data-editable="text">Todavía no tenemos reseñas publicadas. Si confías en nosotros para tu proyecto, sé de los primeros en contarnos cómo te fue.</p>
       </div>
@@ -1599,6 +1600,22 @@
   // mano desde "Añadir reseña".
   var STAR_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5l2.9 6.4 7 .7-5.3 4.7 1.6 6.9L12 17.6l-6.2 3.6 1.6-6.9L2.1 9.6l7-.7Z"/></svg>';
 
+  // clave estable para una reseña de reviews.json (nombre+texto+estrellas):
+  // sirve para recordar "esta se borró" aunque la tarjeta en sí se vuelva a
+  // crear de cero en cada visita (ver más abajo, reviewsHiddenKeys).
+  function reviewKey(n, t, s){ return (n || '') + '|' + (t || '') + '|' + s; }
+
+  function getHiddenReviewKeys(){
+    var el = document.getElementById('hiddenReviewKeys');
+    if (!el) return [];
+    try { var list = JSON.parse(el.textContent || '[]'); return Array.isArray(list) ? list : []; }
+    catch (e) { return []; }
+  }
+  function setHiddenReviewKeys(list){
+    var el = document.getElementById('hiddenReviewKeys');
+    if (el) el.textContent = JSON.stringify(list);
+  }
+
   function makeReviewCard(name, text, rating, opts){
     opts = opts || {};
     rating = Math.max(1, Math.min(5, parseInt(rating, 10) || 5));
@@ -1638,11 +1655,14 @@
   // Las reseñas de 1 estrella se siguen mostrando en el listado (Cristopher
   // decide si las publica), pero no entran en esta media ni en el total:
   // así lo pidió él mismo, para que una reseña mala no hunda la nota.
+  // Una reseña "borrada" (deleted-hidden) SÍ sigue contando aquí: borrar
+  // solo la quita de la vista para dejar sitio a otra, nunca resta sus
+  // estrellas — también pedido explícitamente por Cristopher.
   function updateReviewsSummary(){
     var grid = document.getElementById('reviewsGrid');
     var summary = document.getElementById('reviewsSummary');
     if (!grid || !summary) return;
-    var allCards = grid.querySelectorAll('.review-card:not(.deleted-hidden)');
+    var allCards = grid.querySelectorAll('.review-card');
     var cards = Array.prototype.filter.call(allCards, function(c){
       return (parseInt(c.dataset.rating, 10) || 5) !== 1;
     });
@@ -1683,13 +1703,22 @@
       .then(function(res){ return res.ok ? res.json() : []; })
       .then(function(list){
         if (!Array.isArray(list) || !list.length) return;
+        var hiddenKeys = getHiddenReviewKeys();
         list.forEach(function(r){
           var built = makeReviewCard(r.n, r.t, r.s);
           built.card.classList.add('review-live');
+          built.card.classList.add('deletable');
+          built.card.dataset.reviewKey = reviewKey(r.n, r.t, r.s);
+          if (hiddenKeys.indexOf(built.card.dataset.reviewKey) !== -1) {
+            built.card.classList.add('deleted-hidden');
+          }
           grid.appendChild(built.card);
+          // si el modo edición ya está listo, que también sepa borrar esta
+          if (window.__registerDeletable) window.__registerDeletable(built.card);
         });
         if (empty) empty.style.display = 'none';
         updateReviewsSummary();
+        if (window.__refreshDeleteUi) window.__refreshDeleteUi();
       })
       .catch(function(){});
   })();
@@ -1908,6 +1937,11 @@
         btn.textContent = 'Restaurar';
         btn.addEventListener('click', function(){
           el.classList.remove('deleted-hidden');
+          if (el.dataset && el.dataset.reviewKey) {
+            var keys = getHiddenReviewKeys();
+            var idx = keys.indexOf(el.dataset.reviewKey);
+            if (idx !== -1) { keys.splice(idx, 1); setHiddenReviewKeys(keys); }
+          }
           refreshTrashList();
           updateReviewsSummary();
         });
@@ -1928,6 +1962,13 @@
         btn.addEventListener('click', function(e){
           e.stopPropagation();
           el.classList.add('deleted-hidden');
+          if (el.dataset && el.dataset.reviewKey) {
+            var keys = getHiddenReviewKeys();
+            if (keys.indexOf(el.dataset.reviewKey) === -1) {
+              keys.push(el.dataset.reviewKey);
+              setHiddenReviewKeys(keys);
+            }
+          }
           refreshTrashList();
           updateReviewsSummary();
         });
@@ -1935,6 +1976,17 @@
         el._deleteBtn = btn;
       });
     }
+
+    // las reseñas de reviews.json llegan por fetch, después de que este
+    // bloque ya hizo su primer barrido de .deletable — este gancho deja
+    // que esa tarjeta se sume al sistema de papelera en cuanto llega.
+    window.__registerDeletable = function(el){
+      if (deletables.indexOf(el) === -1) deletables.push(el);
+    };
+    window.__refreshDeleteUi = function(){
+      injectDeleteButtons();
+      refreshTrashList();
+    };
 
     var colorToggle = document.getElementById('colorToggle');
     var colorPanel = document.getElementById('colorPanel');
